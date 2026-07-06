@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Khám Phá Việt Nam Cùng Capy</title>
+    <!-- Nhúng font chữ thư pháp cổ/nghệ thuật từ Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Sedgwick+Ave+Display&family=Playfair+Display:ital,wght@0,700;1,700&family=Charm:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Courier New", Georgia, "Times New Roman", cursive, serif; 
+            font-weight: bold; 
+        }
+
+        /* Đổ nền đen toàn bộ trang web để khi mở rộng 2 bên luôn là nền đen */
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #000000; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Khung chứa game lấp đầy không gian màn hình web */
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #000000; 
+        }
+
+        /* Video co giãn giữ nguyên tỷ lệ gốc, khoảng thừa tự động màu đen */
+        .video-screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100vw; 
+            height: 100vh;
+            object-fit: contain; 
+            background-color: #000000; 
+            z-index: 2;
+            display: none; 
+        }
+
+        /* 🌅 MÀN HÌNH CHỜ BAN ĐẦU */
+        #start-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: linear-gradient(135deg, #590000, #170000);
+        }
+
+        #start-overlay-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('poster.png');
+            background-size: contain; 
+            background-position: center;
+            background-repeat: no-repeat;
+            filter: blur(4px) brightness(0.5); 
+            z-index: 0;
+        }
+
+        #btn-start-game {
+            position: relative;
+            z-index: 2;
+            padding: 18px 50px;
+            font-size: 24px;
+            color: #fffdf0;
+            background: #916611;
+            border: 4px double #fffdf0;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.2s ease;
+        }
+        #btn-start-game:hover { transform: scale(1.05); background: #73500a; }
+
+        /* 📜 KHUNG TỜ GIẤY CỔ RÁCH MÉP SẦN SÙI */
+        .ancient-parchment {
+            background-color: #e6cc9e;
+            background-image: 
+                radial-gradient(circle at 30% 20%, #d4b479 0%, transparent 40%),
+                radial-gradient(circle at 75% 60%, #c4a164 0%, transparent 35%),
+                radial-gradient(rgba(0,0,0,0.04) 1px, transparent 0);
+            background-size: 100% 100%, 100% 100%, 6px 6px;
+            clip-path: polygon(
+                0% 2%, 4% 0%, 9% 3%, 15% 1%, 22% 4%, 28% 1%, 35% 3%, 42% 0%, 50% 3%, 58% 1%, 66% 4%, 73% 2%, 81% 4%, 88% 1%, 95% 3%, 100% 0%,
+                98% 8%, 100% 15%, 97% 23%, 99% 32%, 98% 41%, 100 50%, 97% 58%, 99% 67%, 98% 76%, 100% 84%, 97% 91%, 99% 96%, 100% 100%,
+                94% 97%, 87% 99%, 80% 96%, 72% 98%, 65% 96%, 57% 99%, 49% 97%, 41% 99%, 33% 96%, 26% 98%, 19% 96%, 12% 99%, 5% 97%, 0% 100%,
+                2% 93%, 0% 85%, 3% 77%, 1% 69%, 3% 60%, 1% 51%, 2% 43%, 0% 34%, 3% 26%, 1% 17%, 2% 9%
+            );
+            filter: drop-shadow(0px 12px 24px rgba(0,0,0,0.6));
+        }
+
+        /* 💬 BONG BÓNG LỜI THOẠI CAPY CHUNG */
+        #capy-speech-bubble {
+            position: absolute; 
+            bottom: 15px; left: 50%; transform: translateX(-50%);
+            width: 96%; max-width: 1120px; 
+            padding: 14px 40px; 
+            z-index: 6; display: none; 
+            font-size: 17px; 
+            line-height: 1.5; 
+            color: #120700; 
+            text-align: center;
+        }
+        #capy-speech-bubble strong { color: #7a1400; font-size: 19px; letter-spacing: 1px; }
+
+        /* 📜 SẮC CHỈ KHOA CỰ BAN ĐẦU */
+        #intro-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 8; display: none; background: linear-gradient(135deg, #170d03, #2e1a05); justify-content: center; align-items: center; padding: 20px;
+        }
+        .intro-card { 
+            width: 100%; max-width: 820px; padding: 35px 50px; text-align: center; 
+        }
+        .intro-title { font-size: 38px; color: #5e1100; text-transform: uppercase; margin-bottom: 20px; letter-spacing: 1px; font-family: 'Charm', cursive, serif; font-weight: 900; }
+        .intro-content { font-size: 25px; line-height: 1.6; color: #241100; text-align: justify; margin-bottom: 25px; font-family: 'Charm', cursive, serif; font-weight: 700; }
+        #btn-start-quiz { background: linear-gradient(to bottom, #916611, #6e4c0a); color: #fffdf0; border: 2px solid #5e1100; padding: 14px 40px; font-size: 22px; border-radius: 4px; cursor: pointer; text-transform: uppercase; font-family: 'Charm', cursive, serif; font-weight: 900; }
+
+        /* 🖋️ KHÔNG GIAN TRƯỜNG THI TRẮC NGHIỆM */
+        #quiz-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 12; display: none; background-image: url('image_545861.jpg'); background-size: contain; background-position: center; background-repeat: no-repeat; background-color: #000000; 
+        }
+        #quiz-wrapper { position: relative; width: 100%; height: 100%; max-width: 1100px; margin: 0 auto; }
+        
+        /* 🌟 PHÓNG TO FONT CHỮ ĐỀ THI */
+        #question-box { 
+            position: absolute; top: 12.5%; left: 14.5%; width: 71.5%; height: 26%; display: flex; align-items: center; justify-content: center; padding: 5px 15px; 
+            font-size: 30px; color: #100801; text-align: center; line-height: 1.35; overflow-y: auto; font-weight: 900;
+            font-family: 'Charm', cursive, serif;
+        }
+        
+        /* 🌟 PHÓNG TO FONT CHỮ ĐÁP ÁN */
+        #options-container { position: absolute; top: 43%; left: 14.5%; width: 71.5%; display: flex; flex-direction: column; gap: 6px; }
+        .option-btn { background: transparent; border: none; padding: 6px 10px; font-size: 26px; color: #23160a; cursor: pointer; text-align: left; transition: color 0.15s ease, transform 0.1s ease; line-height: 1.3; font-weight: 900; font-family: 'Charm', cursive, serif; }
+        .option-btn:hover { color: #5e1100; transform: translateX(6px); }
+        #quiz-progress { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); background: #5e1100; border: 2px solid #916611; color: #fffdf0; padding: 6px 20px; font-size: 16px; border-radius: 4px; }
+        #quiz-rule-note { position: absolute; bottom: 15.5%; left: 14.5%; font-size: 22px; color: #3b241e; pointer-events: none; z-index: 20; text-shadow: 0.5px 0.5px 0px rgba(255,255,255,0.8); font-weight: 900; font-family: 'Charm', cursive, serif; }
+
+        /* 📜 BẢNG VÀNG KHOA THI HỘI */
+        .result-overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 30; display: none; justify-content: center; align-items: center; background-color: rgba(0, 0, 0, 0.85); padding: 15px; }
+        
+        .royal-vertical-scroll {
+            position: relative;
+            width: 100%; max-width: 520px; 
+            height: 92vh; 
+            background: #f7e0b5;
+            background-image: linear-gradient(to right, rgba(0,0,0,0.08), transparent 8%, transparent 92%, rgba(0,0,0,0.08)), radial-gradient(rgba(0,0,0,0.015) 1px, transparent 0);
+            background-size: 100% 100%, 6px 6px;
+            border-left: 6px solid #b8860b; border-right: 6px solid #b8860b;
+            padding: 40px 35px;
+            text-align: center;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.4);
+            display: flex; flex-direction: column; justify-content: space-between;
+            animation: unfoldVertical 0.7s ease-out forwards;
+        }
+        .royal-vertical-scroll::before, .royal-vertical-scroll::after {
+            content: ""; position: absolute; left: -15px; width: calc(100% + 30px); height: 16px; background: linear-gradient(to bottom, #8a640f, #dbab35, #614505); border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .royal-vertical-scroll::before { top: -8px; }
+        .royal-vertical-scroll::after { bottom: -8px; }
+
+        @keyframes unfoldVertical { from { transform: scaleY(0.1); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+        
+        /* 🌟 PHÓNG TO CHỮ CỦA CHỦ KHẢO VÀ BẢNG VÀNG */
+        .scroll-header { font-size: 32px; color: #7a1400; text-transform: uppercase; margin-bottom: 15px; border-bottom: 2px dashed #7a1400; padding-bottom: 10px; font-weight: 900; font-family: 'Charm', cursive, serif; }
+        .scroll-body { font-size: 26px; line-height: 1.5; color: #2e1700; font-weight: 900; font-family: 'Charm', cursive, serif; }
+        
+        .scroll-gold-board { 
+            background: rgba(255, 255, 255, 0.4); border: 3px double #7a1400; padding: 25px 15px; margin: 20px 0; box-shadow: inset 0 0 20px rgba(122,20,0,0.1);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; flex-grow: 1;
+        }
+        
+        .scroll-gold-title { 
+            font-size: 34px; color: #7a1400; letter-spacing: 1px; font-weight: 900; 
+            font-family: 'Charm', cursive, serif;
+        }
+        .scroll-gold-name { 
+            display: block; font-size: 78px; color: #d63600; font-weight: 900; text-transform: uppercase; margin-top: 15px; letter-spacing: 6px; text-shadow: 2px 2px 5px rgba(0,0,0,0.25); 
+            font-family: 'Charm', cursive, serif;
+        }
+        
+        .btn-scroll-action { width: 100%; padding: 14px 0; font-size: 22px; border-radius: 4px; cursor: pointer; text-transform: uppercase; border: 2px solid #7a1400; letter-spacing: 1px; font-family: 'Charm', cursive, serif; font-weight: 900; }
+        .scroll-pass-btn { background: linear-gradient(to bottom, #916611, #6e4c0a); color: #fffdf0; }
+        .scroll-fail-btn { background: #d4c4a3; color: #2e1700; border-color: #5c4731; font-family: 'Charm', cursive, serif; }
+
+        /* 🪘 CHẶNG TRỐNG TRẬN */
+        #morse-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 15; display: none;
+            background-image: url('screenshot_2026.jpg'); 
+            background-size: contain; background-position: center; background-repeat: no-repeat; background-color: #000000; 
+        }
+        .morse-panel {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            width: 94%; max-width: 920px; padding: 25px 45px 20px 45px; text-align: center; 
+        }
+        .morse-instruction { font-size: 15px; color: #fffdf0; margin-bottom: 12px; background: #5e1100; padding: 6px 12px; border-radius: 4px; display: inline-block; }
+        .morse-dialogue { font-size: 19px; color: #210d00; margin-bottom: 15px; min-height: 48px; line-height: 1.45; font-weight: 800; }
+        .morse-input-container { display: flex; gap: 12px; justify-content: center; margin-bottom: 10px; }
+        .morse-input-box { width: 65%; padding: 10px; font-size: 17px; border: 2px dashed #5e1100; border-radius: 4px; background: rgba(255, 253, 245, 0.7); text-transform: uppercase; text-align: center; outline: none; color: #5e1100; font-weight: bold; }
+        
+        .btn-morse { padding: 10px 22px; font-size: 15px; text-transform: uppercase; color: #fffdf0; border: 2px solid #916611; border-radius: 4px; cursor: pointer; }
+        .btn-morse-play { background: #7a5014; }
+        .btn-morse-submit { background: #5e1100; }
+        
+        #policy-container { display: none; flex-direction: column; gap: 10px; width: 100%; max-width: 550px; margin: 0 auto; }
+        
+        /* Phóng to font chữ đáp án đối sách Morse */
+        .btn-policy-option { background: rgba(255, 253, 245, 0.85); border: 2px solid #5e1100; border-radius: 6px; padding: 12px 18px; font-size: 24px; text-align: left; cursor: pointer; color: #210d00; transition: all 0.2s; font-weight: 900; font-family: 'Charm', cursive, serif; }
+        .btn-policy-option:hover { background: #5e1100; color: #fffdf0; transform: translateX(5px); }
+
+        /* 🏛️ MÀN HÌNH VINH QUY BÁI TỔ */
+        #victory-court-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 45; background-color: #000000; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+        }
+        .court-bg-image { width: 100%; height: 100%; object-fit: contain; }
+        .victory-banner { position: absolute; top: 6%; left: 50%; transform: translateX(-50%); background: linear-gradient(to bottom, #801000, #4a0500); border: 3px double #dbab35; padding: 12px 40px; border-radius: 6px; color: #fffdf0; font-size: 32px; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); text-align: center; z-index: 46; font-family: 'Charm', cursive, serif; font-weight: 900; }
+        .click-hint { position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); color: #fff; padding: 5px 15px; border-radius: 20px; font-size: 14px; z-index: 46; }
+
+        /* 🎆 MÀN HÌNH CHÚC MỪNG VÀ THOẠI CAPY SÁT PHÍA DƯỚI */
+        #final-stage-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 47; display: none;
+            background-image: url('anh_cuoi.png'); background-size: contain; background-position: center; background-repeat: no-repeat; background-color: #000000;
+        }
+        .bottom-extended-bubble {
+            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: 96%; max-width: 1200px; padding: 14px 30px; font-size: 16.5px; line-height: 1.45; color: #1a0b00; text-align: justify; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        .bottom-extended-bubble-layout { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+        .final-input-container { display: flex; gap: 10px; margin-top: 5px; width: 100%; max-width: 500px; justify-content: center; }
+        .final-input-box { width: 60%; padding: 8px 12px; font-size: 16px; border: 2px dashed #801000; border-radius: 4px; background: rgba(255,255,255,0.8); text-transform: uppercase; font-weight: bold; text-align: center; color: #801000; }
+        .btn-final-submit { padding: 8px 25px; font-size: 16px; background: #801000; color: #fffdf0; border: 2px solid #dbab35; border-radius: 4px; cursor: pointer; text-transform: uppercase; }
+
+        /* 🔒 MÀN HÌNH NHẬP MÃ KHÓA BIỆT LẬP */
+        #secret-lock-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 49; display: none;
+            background: #2e1200; justify-content: center; align-items: center; padding: 20px;
+        }
+        .lock-card { width: 100%; max-width: 650px; padding: 35px; text-align: center; }
+        .lock-title { font-size: 24px; color: #801000; text-transform: uppercase; margin-bottom: 15px; }
+        .lock-text { font-size: 17px; line-height: 1.5; color: #210d00; margin-bottom: 20px; text-align: justify; }
+
+        /* ⚡ MÀN HÌNH HIỆU ỨNG NẠP NĂNG LƯỢNG */
+        #energy-loading-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 60; display: none; background: #0b0200; color: #00ffcc; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; font-family: 'Courier New', monospace;
+        }
+        .energy-title { font-size: 28px; letter-spacing: 2px; text-shadow: 0 0 10px #00ffcc; margin-bottom: 20px; color: #fff; }
+        .energy-bar-container { width: 80%; max-width: 500px; height: 26px; border: 2px solid #00ffcc; padding: 2px; border-radius: 4px; box-shadow: 0 0 15px rgba(0,255,204,0.3); margin-bottom: 15px; }
+        .energy-bar-fill { width: 0%; height: 100%; background: #00ffcc; box-shadow: 0 0 10px #00ffcc; transition: width 0.1s linear; }
+        .energy-status-text { font-size: 18px; color: #00ffcc; min-height: 24px; margin-bottom: 30px; }
+        .energy-route-box { background: rgba(255,255,255,0.05); border: 1px dashed #00ffcc; padding: 20px; border-radius: 6px; max-width: 600px; line-height: 1.6; font-size: 18px; color: #fffdf0; opacity: 0; transform: translateY(10px); transition: all 0.5s ease; }
+        .energy-route-box.show { opacity: 1; transform: translateY(0); }
+        .energy-route-box em { color: #ffcc00; font-style: normal; font-weight: bold; }
+        .btn-energy-next { margin-top: 20px; padding: 10px 30px; font-size: 16px; background: #00ffcc; color: #0b0200; border: none; border-radius: 4px; cursor: pointer; text-transform: uppercase; font-weight: bold; display: none; box-shadow: 0 0 15px #00ffcc; }
+
+        /* 🏆 POP-UP HUY HIỆU */
+        #badge-popup-overlay {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 70; 
+            display: none; flex-direction: column; justify-content: space-between; align-items: center; 
+            background-color: #000000; padding: 20px;
+        }
+        .badge-image-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+        #badge-display-img {
+            max-width: 100%; 
+            max-height: 72vh; 
+            object-fit: contain; 
+            border: 3px solid #ffeb3b;
+            border-radius: 8px;
+            box-shadow: 0 0 25px rgba(255,235,59,0.3);
+            display: none; 
+        }
+        .badge-control-panel {
+            width: 94%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; 
+            margin-bottom: 15px; z-index: 100;
+        }
+        .btn-badge-download { width: 100%; padding: 13px 0; font-size: 16px; background: linear-gradient(to bottom, #916611, #6e4c0a); color: #fffdf0; border: 2px solid #5e1100; border-radius: 4px; cursor: pointer; text-transform: uppercase; }
+        .btn-badge-close { width: 100%; padding: 11px 0; font-size: 14px; background: #d4c4a3; color: #2e1700; border: 1px solid #5c4731; border-radius: 4px; cursor: pointer; text-transform: uppercase; }
+
+        /* NÚT ĐIỀU HƯỚNG GÓC PHẢI TRÊN */
+        .btn-nav-skip { position: absolute; top: 20px; right: 20px; z-index: 20; display: none; padding: 10px 22px; font-size: 14px; color: #fffdf0; background: rgba(94, 17, 0, 0.85); border: 2px solid #916611; border-radius: 4px; cursor: pointer; text-transform: uppercase; }
+        .btn-nav-back { position: absolute; top: 20px; left: 20px; z-index: 25; display: none; padding: 10px 22px; font-size: 14px; color: #fffdf0; background: rgba(33, 13, 0, 0.92); border: 2px solid #916611; border-radius: 4px; cursor: pointer; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+
+        #orientation-warning { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #5e1100; color: white; z-index: 9999; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; }
+        .phone-icon { width: 60px; height: 100px; border: 4px solid white; border-radius: 10px; margin-bottom: 20px; animation: rotatePhone 2s ease-in-out infinite; }
+        @keyframes rotatePhone { 0% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } 100% { transform: rotate(-90deg); } }
+
+        @media screen and (orientation: portrait) and (max-width: 900px) { #orientation-warning { display: flex; } #game-container { display: none; } }
+        
+        /* Cấu hình responsive cho thiết bị nhỏ hơn */
+        @media (max-width: 768px) {
+            #question-box { font-size: 20px; top: 12.5%; height: 28%; }
+            .option-btn { font-size: 18px; }
+            #quiz-rule-note { font-size: 16px; bottom: 14%; left: 14.5%; }
+            .morse-panel { padding: 15px; width: 95%; bottom: 10px; }
+            .morse-dialogue { font-size: 15px; min-height: 40px; }
+            .morse-input-box { width: 50%; font-size: 15px; }
+            .btn-morse { padding: 8px 15px; font-size: 13px; }
+            .btn-policy-option { font-size: 17px; padding: 8px 10px; }
+            .royal-vertical-scroll { height: 95vh; max-width: 380px; padding: 25px 20px; }
+            .scroll-header { font-size: 24px; }
+            .scroll-body { font-size: 19px; }
+            .scroll-gold-title { font-size: 24px; }
+            .scroll-gold-name { font-size: 48px; }
+            .btn-scroll-action { font-size: 18px; }
+            .victory-banner { font-size: 22px; padding: 8px 20px; }
+            .bottom-extended-bubble { font-size: 13.5px; padding: 10px 15px; bottom: 5px; }
+            .final-input-container { flex-direction: column; width: 100%; gap: 6px; }
+            .final-input-box { width: 100%; }
+            .energy-title { font-size: 20px; }
+            .energy-route-box { font-size: 15px; padding: 12px; }
+            #badge-display-img { max-height: 65vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="orientation-warning">
+        <div class="phone-icon"></div>
+        <div style="font-size: 20px; margin-bottom: 10px; letter-spacing: 1px;">VUI LÒNG XOAY NGANG ĐIỆN THOẠI</div>
+        <div style="font-size: 14px; opacity: 0.9;">Để bước vào trường thi một cách tốt nhất!</div>
+    </div>
+
+    <div id="game-container">
+        <button id="btn-global-skip" class="btn-nav-skip">Bỏ Qua ⏭</button>
+        <button id="btn-global-back" class="btn-nav-back">⬅ Quay Lại</button>
+
+        <!-- 🛠️ ĐÃ XÓA THUỘC TÍNH "muted" Ở DÒNG DƯỚI ĐỂ PHÁT RA ÂM THANH -->
+        <video id="video-welcome" class="video-screen" playsinline><source src="welcome.mp4" type="video/mp4"></video>
+        <video id="video-travel" class="video-screen" playsinline><source src="capydi.mp4" type="video/mp4"></video>
+        <video id="video-exam" class="video-screen" playsinline><source src="capyvao.mp4" type="video/mp4"></video>
+        <video id="video-get-prompt" class="video-screen" playsinline><source src="capythi.mp4" type="video/mp4"></video>
+        <video id="video-king" class="video-screen" playsinline><source src="vuagiao.mp4" type="video/mp4"></video>
+
+        <audio id="audio-edict-decree" src="docchiu.mp3" preload="auto"></audio>
+
+        <div id="start-overlay">
+            <div id="start-overlay-bg"></div>
+            <button id="btn-start-game">Bắt Đầu Thám Hiểm 🧭</button>
+        </div>
+
+        <div id="capy-speech-bubble" class="ancient-parchment">
+            <strong>Capy:</strong> "Chào mừng các nhà thám hiểm nhí! Mình là Capy. Hôm nay, chúng ta sẽ cùng lên chiếc 'Phi thuyền Thốt nốt' để thực hiện một chuyến du lịch vô tiền khoáng hậu: Xuyên không qua các vùng đất tuyệt đẹp của Việt Nam từ quá khứ đến hiện tại! Nhưng hãy cẩn thận, năng lượng của phi thuyền được vận hành bằng Mật mã Semaphore và Morse. Ở mỗi trạm dừng, các bạn phải giải được mật mã và học một kỹ năng thực tế từ các nhân vật bí ẩn thì mới nhận được Huy hiệu Capy và Mã kích hoạt cho chặng tiếp theo. Sẵn sàng chưa? Xuất phát nào!" 
+        </div>
+
+        <div id="intro-screen">
+            <div class="intro-card ancient-parchment">
+                <div class="intro-title">Sắc Chỉ Khoa Cử Triều Đình</div>
+                <div class="intro-content">
+                    <p>Kỳ thi này tìm kiếm những tài năng có kiến thức thực tế, hiểu biết sâu rộng về xã hội và khoa học để giúp dân trị thủy, canh tân đất nước.</p>
+                    <p>Để đỗ được danh hiệu <strong>Thái học sinh</strong> và bước vào cung yết kiến quan gia, hãy sẵn sàng vượt qua thử thách!</p>
+                </div>
+                <button id="btn-start-quiz">Bước Vào Trường Thi 🖋️</button>
+            </div>
+        </div>
+
+        <div id="quiz-screen">
+            <div id="quiz-wrapper">
+                <div id="quiz-progress">Khoa thi: Câu 1/5</div>
+                <div id="question-box">Nội dung câu hỏi khoa cử...</div>
+                <div id="options-container"></div>
+                <div id="quiz-rule-note">LÀM ĐÚNG 3/5 CÂU SẼ ĐỖ THÁI HỌC SINH</div>
+            </div>
+        </div>
+
+        <div id="popup-pass" class="result-overlay">
+            <div class="royal-vertical-scroll">
+                <div class="scroll-header">Chủ Khảo Truyền Ngôn</div>
+                <div class="scroll-body">
+                    "Sĩ tử anh tài xuất chúng vượt qua kỳ thi Hội, đáp trọn đề bài, triều đình sắc phong bảng vàng!"
+                </div>
+                <div class="scroll-gold-board">
+                    <span class="scroll-gold-title">THÁI HỌC SINH</span>
+                    <span class="scroll-gold-name" id="gold-board-name">CAPY</span>
+                </div>
+                <button id="btn-pass-continue" class="btn-scroll-action scroll-pass-btn">Tiến Vào Điện Kính Thiên</button>
+            </div>
+        </div>
+
+        <div id="popup-fail" class="result-overlay">
+            <div class="royal-vertical-scroll" style="background:#e0d5bd;">
+                <div class="scroll-header" style="color:#4a3b32; border-color:#4a3b32;">Khảo Thí Bất Thành</div>
+                <div class="scroll-body" style="margin-top:20px; flex-grow:1;">
+                    <strong>Sĩ tử ngã ngửa ra sàn lều thở dài kêu:</strong><br><br>
+                    "Úi chà chà! Điểm tích lũy chưa đủ để ghi danh lên bảng vàng triều đình rồi. Chúng mình cùng mài mực ôn tập luyện tài lại nha!"
+                </div>
+                <button id="btn-fail-restart" class="btn-scroll-action scroll-fail-btn">Mài Mực Thi Lại 🖋️</button>
+            </div>
+        </div>
+
+        <div id="morse-screen">
+            <div class="morse-panel ancient-parchment">
+                <div class="morse-instruction">Quy ước trống múa lân: Tiếng CẮC = Chấm (.) | Tiếng TÙNG = Gạch (-)</div>
+                
+                <div id="morse-dialogue-text" class="morse-dialogue">
+                    Nhấp nút phát trống bên dưới và lắng nghe cẩn thận từng nhịp đập để điền lời giải đáp dâng lên Đức Vua!
+                </div>
+
+                <div id="morse-decoder-zone" class="morse-input-container">
+                    <button id="btn-play-morse" class="btn-morse btn-morse-play">🔊 Nghe Hồi Trống Trận</button>
+                    <input type="text" id="morse-user-input" class="morse-input-box" placeholder="Nhập câu hỏi giải mã viết hoa có dấu chính xác...">
+                    <button id="btn-submit-morse" class="btn-morse btn-morse-submit">Gửi Đức Vua ✉️</button>
+                </div>
+
+                <div id="policy-container">
+                    <button class="btn-policy-option" onclick="checkPolicyAnswer('A')">A. KHUYẾN NÔNG SỨ</button>
+                    <button class="btn-policy-option" onclick="checkPolicyAnswer('B')">B. HÀ ĐÊ SỨ</button>
+                    <button class="btn-policy-option" onclick="checkPolicyAnswer('C')">C. ĐỒN ĐIỀN SỨ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="victory-court-screen">
+            <img src="hinh_doc_chieu.jpg" class="court-bg-image" alt="Đọc chiếu chỉ triều đình">
+            <div class="victory-banner" id="victory-banner-text">SẮC PHONG TRẠNG NGUYÊN: CAPY</div>
+            <div class="click-hint">BỎ QUA</div>
+        </div>
+
+        <div id="final-stage-screen">
+            <div class="bottom-extended-bubble ancient-parchment">
+                <div class="bottom-extended-bubble-layout">
+                    <span><strong>Capy vẫy tay vui sướng:</strong> "Vượt trạm thành công! Nhờ sự thông minh và khả năng vận dụng mật mã Morse xuất sắc của các bạn mà tụi mình đã đỗ Trạng Nguyên, hoàn thành trọn vẹn khoa thi Đông A vinh quang! Cỗ máy thời gian của mình đã hút đủ năng lượng và tạo ra mã khóa rồi. Các bạn mau lấy bút mực, chép ngay mã khóa <strong>HANOI1010</strong> này vào ô xác thực trong Sổ tay giấy để tàu nạp nhiên liệu bay tiếp nha!"</span>
+                    <button id="btn-go-to-lock-page" class="btn-final-submit">Đến Trang Nhập Mã Mật 🔑</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="secret-lock-screen">
+            <div class="lock-card ancient-parchment">
+                <div class="lock-title">🔑 KÍCH HOẠT PHI THUYỀN THỜI KHÔNG</div>
+                <div class="lock-text">
+                    Hãy điền chính xác chuỗi mã khóa bạn vừa chép lại từ lời dần của Capy vào ô xác thực dưới đây để hệ thống mở cổng năng lượng dịch chuyển thời không!
+                </div>
+                <div class="final-input-container" style="margin: 0 auto;">
+                    <input type="text" id="final-secret-code" class="final-input-box" placeholder="NHẬP MÃ KHÓA TẠI ĐÂY...">
+                    <button id="btn-submit-final-code" class="btn-final-submit">KÍCH HOẠT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="energy-loading-screen">
+            <div class="energy-title">⚡ ĐANG NẠP NĂNG LƯỢNG PHI THUYỀN THỐT NỐT ⚡</div>
+            <div class="energy-bar-container">
+                <div id="energy-bar-fill" class="energy-bar-fill"></div>
+            </div>
+            <div id="energy-status" class="energy-status-text">Đang kết nối lò phản ứng lúa nước... 0%</div>
+            
+            <div id="energy-route-box" class="energy-route-box">
+                🚀 <strong>HỆ THỐNG ĐÃ KÍCH HOẠT THÀNH CÔNG!</strong><br><br>
+                Lộ trình tiếp theo của hành trình phiêu lưu:<br>
+                ✨ <em>Nạp năng lượng đi tiếp vùng đất Quảng Bình nay là Quảng Trị (Khám phá Hang Sơn Đoòng)</em> ✨
+                <br><br>
+                <button id="btn-energy-continue" class="btn-energy-next">Nhận Huy Hiệu Danh Dự 🎖️</button>
+            </div>
+        </div>
+
+        <div id="badge-popup-overlay">
+            <div class="badge-image-container">
+                <img id="badge-display-img" src="HÀ NỘI_2.jpg" alt="Thẻ Huy Hiệu Hà Nội" onload="this.style.display='block'">
+            </div>
+            <div class="badge-control-panel">
+                <button id="btn-badge-download" class="btn-badge-download">💾 Tải Huy Hiệu Về Máy</button>
+                <button id="btn-badge-close" class="btn-badge-close">Đóng & Kết Thúc</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="main_3.js"></script>
+</body>
+</html>
